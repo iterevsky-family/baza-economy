@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4b40">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; object-src 'none'">
+<title>Семейная экономика · Учебный журнал</title>
+<link rel="stylesheet" href="design.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" class="defs"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9H3zM8 20v-6l4-3 4 3v6"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="M12 12L21 3m-4 4 3 3m-6 0 2 2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-.5-10 7 7 0 0 1 13.3 2A4 4 0 0 1 19 18H6z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5l7 7-7 7"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="i-restore" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 4-2 8-8 11-6-3-8-7-8-11V5zM8 12l3 3 5-6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></symbol>
+</defs></svg>
+<header><div class="shell bar">
+<div class="brand"><span class="mark"><svg class="ic"><use href="#i-home"/></svg></span><div>Семейная экономика<small>Учебный журнал · 0.2</small></div></div>
+<div class="actions" id="barActions" hidden><button class="link" data-act="key"><svg class="ic"><use href="#i-key"/></svg>Ключ</button><button class="square" data-act="lock" title="Заблокировать" aria-label="Заблокировать"><svg class="ic"><use href="#i-lock"/></svg></button></div>
+</div></header>
+<main class="shell">
+<div id="loading" role="status">Открываем локальный журнал… Если запуск остановился, откройте сайт по HTTPS.</div>
+<noscript>Откройте файл в браузере с поддержкой JavaScript.</noscript>
+<div id="shell" hidden>
+<div class="lead"><div><span class="cap">ТОЛЬКО ВЫМЫШЛЕННЫЕ ДАННЫЕ</span><h1>Семейные траты</h1></div><button class="primary" data-act="test"><svg class="ic"><use href="#i-shield"/></svg>Самопроверка</button></div>
+<div class="columns"><section class="left">
+<div class="hero" aria-live="polite">
+<svg viewBox="0 0 520 200" class="scenery" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<circle cx="430" cy="69" r="37" fill="#f4d490"/>
+<path d="M135 196Q210 145 260 150Q315 142 367 103Q423 60 520 85V200H135Z" fill="#4e967f"/>
+<path d="M105 200Q204 129 290 156T429 132Q465 102 520 104V200Z" fill="#1d715e"/>
+<path d="M354 200Q410 130 462 146Q490 156 520 143V200" fill="#72b69c"/>
+<path d="M399 104V81l20-16 20 16v23z" fill="#fff2d5"/><path d="M394 83l25-21 26 21" fill="none" stroke="#143f36" stroke-width="4" stroke-linecap="round"/>
+<path d="M406 89h6v6h-6zm16-3h8v18h-8z" fill="#367363"/>
+<path d="M380 107v-9m79-2V84" stroke="#183f39" stroke-width="3"/>
+<path d="M367 100l13-30 13 30zm79-15 13-28 13 28z" fill="#183f39"/>
+<path d="M286 68q6-3 12 3q4-8 10-8m20-16q6-4 12 3q2-8 9-8" fill="none" stroke="#94c9b5" stroke-linecap="round" stroke-width="2"/>
+</svg>
+<div class="inside"><div id="caption">Осталось на сегодня</div><strong id="remaining">1 200 ₽</strong><div id="detail">Потрачено 0 ₽ из 1 200 ₽</div></div>
+<div class="gauge"><progress id="amount" max="1200" value="1200"></progress></div>
+</div>
+<div class="card primaryActions">
+<div class="line"><div><b>Детский резерв</b><small>Отдельно от денег на день</small></div><strong id="childLeft">600 ₽</strong></div>
+<p class="alert" id="childAlert" hidden></p>
+<div class="actionGrid"><button class="primary" data-act="expense"><span class="plus">+</span>Трата</button>
+<button data-act="sample" class="outline">Чек на 1 000 ₽</button></div>
+<div class="line profileLine"><span>Кто вносит</span><div class="profiles"><button id="member1" aria-pressed="true">№ 1</button><button id="member2" aria-pressed="false">№ 2</button></div></div>
+</div>
+<div id="undoBox" class="line" hidden><span id="undoText"></span><button id="undo" class="link">Отменить</button></div>
+<div class="card data">
+<div class="line"><h2>По категориям</h2><b id="total">0 ₽</b></div>
+<div id="breakdown"></div><p id="sources" class="summary" hidden></p>
+</div>
+<div class="card records"><div class="line"><h2>Журнал</h2><span class="counter" id="count">0 / 100</span></div><div id="rows"></div><p id="eventCount" hidden></p>
+<details id="examples"><summary>Контрольные покупки</summary>
+<p>Две обычные траты из денег на день для проверки одновременного ввода.</p>
+<div class="purchaseGrid">
+<button id="buy0" data-act="buy0" class="buy"><span class="badge">1</span><span>Первый<b>−700 ₽</b></span></button>
+<button id="buy1" data-act="buy1" class="buy"><span class="badge member2">2</span><span>Второй<b>−800 ₽</b></span></button>
+</div></details></div></section>
+<aside>
+<div id="how" class="card"><h2>Как считается чек</h2><p>В чеке на 1 000 ₽ можно выделить 300 ₽ на питание ребёнка. Тогда на обычные продукты останется 700 ₽.</p>
+<div class="line sampleLine"><span>Из денег на день</span><b>700 ₽</b></div><div class="line sampleLine"><span>Из детского резерва</span><b>300 ₽</b></div>
+<p class="foot">Один чек попадёт в журнал один раз. Суммы в примере условные.</p></div>
+<div class="card handling">
+<div class="line"><h2>Учебный журнал</h2><span class="pill" id="mode">Локально</span></div>
+<p id="syncText">Данные хранятся в этом браузере. Чтобы открыть журнал на другом устройстве, перенесите зашифрованный архив и отдельно его ключ.</p>
+<div class="identity"><span>Код журнала</span><b id="tag"></b></div>
+<button class="link wide" data-act="join">Открыть другой журнал по ключу</button>
+</div>
+<div class="card">
+<h2>Восстановление</h2><p>До закрытия окна сохраните ключ отдельно от архива. После обновления страницы понадобится ключ.</p>
+<button class="listbtn" data-act="key"><svg class="ic"><use href="#i-key"/></svg>Показать семейный ключ<svg class="ic"><use href="#i-arrow"/></svg></button>
+<button class="listbtn" data-act="save"><svg class="ic"><use href="#i-save"/></svg>Скачать архив<svg class="ic"><use href="#i-arrow"/></svg></button>
+<button class="listbtn" data-act="restore"><svg class="ic"><use href="#i-restore"/></svg>Открыть из архива<svg class="ic"><use href="#i-arrow"/></svg></button>
+</div>
+<button class="link wide" data-act="new"><svg class="ic"><use href="#i-repeat"/></svg>Начать новый опыт</button>
+</aside></div></div>
+<section id="locked" class="card narrow" hidden><span class="cap">ЖУРНАЛ ЗАКРЫТ</span><h1>Вернуться к проверке</h1><p id="lockedText"></p><button class="primary wide" data-act="join">Открыть по ключу</button><button class="outline wide" data-act="restore">Открыть из архива</button><button class="link wide" data-act="new">Новый пустой журнал</button></section>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<footer><span>Полигон 0.2 · Только для тестов</span><span id="deviceStatus"></span></footer>
+</main>
+<dialog id="dialog" aria-labelledby="dt"><div class="line"><h2 id="dt"></h2><button id="exit" class="square" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div><div id="body"></div><p hidden id="error" role="alert"></p></dialog>
+<script type="module" src="main.js"></script>
+</body></html>
