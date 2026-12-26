@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b4b40">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'none'; object-src 'none'">
-<title>Семейная экономика · Учебный журнал</title>
-<link rel="stylesheet" href="design.css">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; form-action 'none'; object-src 'none'">
+<title>Семейная экономика · Обмен 0.3</title>
+<link rel="stylesheet" href="design.css" integrity="sha256-bqWikXUyT5lF/DRJvhvHdg6iTPFO3hL6mvSSuSNFo3Q=">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -28,14 +28,14 @@
 <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></symbol>
 </defs></svg>
 <header><div class="shell bar">
-<div class="brand"><span class="mark"><svg class="ic"><use href="#i-home"/></svg></span><div>Семейная экономика<small>Учебный журнал · 0.2</small></div></div>
+<div class="brand"><span class="mark"><svg class="ic"><use href="#i-home"/></svg></span><div>Семейная экономика<small>Обмен · 0.3</small></div></div>
 <div class="actions" id="barActions" hidden><button class="link" data-act="key"><svg class="ic"><use href="#i-key"/></svg>Ключ</button><button class="square" data-act="lock" title="Заблокировать" aria-label="Заблокировать"><svg class="ic"><use href="#i-lock"/></svg></button></div>
 </div></header>
 <main class="shell">
 <div id="loading" role="status">Открываем локальный журнал… Если запуск остановился, откройте сайт по HTTPS.</div>
 <noscript>Откройте файл в браузере с поддержкой JavaScript.</noscript>
 <div id="shell" hidden>
-<div class="lead"><div><span class="cap">ТОЛЬКО ВЫМЫШЛЕННЫЕ ДАННЫЕ</span><h1>Семейные траты</h1></div><button class="primary" data-act="test"><svg class="ic"><use href="#i-shield"/></svg>Самопроверка</button></div>
+<div class="lead"><div><span class="cap">УЧЕБНЫЕ ДАННЫЕ</span><h1>Семейные траты</h1></div><button class="primary" data-act="test"><svg class="ic"><use href="#i-shield"/></svg>Самопроверка</button></div>
 <div class="columns"><section class="left">
 <div class="hero" aria-live="polite">
 <svg viewBox="0 0 520 200" class="scenery" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
@@ -53,6 +53,7 @@
 <div class="gauge"><progress id="amount" max="1200" value="1200"></progress></div>
 </div>
 <div class="card primaryActions">
+<div class="statusLine" id="prelim" role="status">Локальная копия</div>
 <div class="line"><div><b>Детский резерв</b><small>Отдельно от денег на день</small></div><strong id="childLeft">600 ₽</strong></div>
 <p class="alert" id="childAlert" hidden></p>
 <div class="actionGrid"><button class="primary" data-act="expense"><span class="plus">+</span>Трата</button>
@@ -64,7 +65,7 @@
 <div class="line"><h2>По категориям</h2><b id="total">0 ₽</b></div>
 <div id="breakdown"></div><p id="sources" class="summary" hidden></p>
 </div>
-<div class="card records"><div class="line"><h2>Журнал</h2><span class="counter" id="count">0 / 100</span></div><div id="rows"></div><p id="eventCount" hidden></p>
+<div class="card records"><div class="line"><h2>Журнал</h2><span class="counter" id="count">0 / 100</span></div><p id="similar" class="alert" hidden>За 5 минут внесены похожие чеки. Оба учтены. Проверьте их и отмените лишний, если это одна покупка.</p><div id="rows"></div><p id="eventCount" hidden></p>
 <details id="examples"><summary>Контрольные покупки</summary>
 <p>Две обычные траты из денег на день для проверки одновременного ввода.</p>
 <div class="purchaseGrid">
@@ -75,14 +76,26 @@
 <div id="how" class="card"><h2>Как считается чек</h2><p>В чеке на 1 000 ₽ можно выделить 300 ₽ на питание ребёнка. Тогда на обычные продукты останется 700 ₽.</p>
 <div class="line sampleLine"><span>Из денег на день</span><b>700 ₽</b></div><div class="line sampleLine"><span>Из детского резерва</span><b>300 ₽</b></div>
 <p class="foot">Один чек попадёт в журнал один раз. Суммы в примере условные.</p></div>
-<div class="card handling">
-<div class="line"><h2>Учебный журнал</h2><span class="pill" id="mode">Локально</span></div>
-<p id="syncText">Данные хранятся в этом браузере. Чтобы открыть журнал на другом устройстве, перенесите зашифрованный архив и отдельно его ключ.</p>
+<div class="card handling" id="family">
+<div class="line"><h2>Семейный обмен</h2><span class="pill" role="status" id="mode">Локально</span></div>
+<p id="syncText" aria-live="polite"></p>
 <div class="identity"><span>Код журнала</span><b id="tag"></b></div>
-<button class="link wide" data-act="join">Открыть другой журнал по ключу</button>
+<button class="primary wide" data-act="connect" id="connect"><svg class="ic"><use href="#i-cloud"/></svg>Подключить GitHub</button>
+<div id="connected" hidden>
+<button id="createRemote" data-act="create" hidden class="primary wide">Создать общую копию</button>
+<button class="outline wide" data-act="sync" id="syncNow"><svg class="ic"><use href="#i-repeat"/></svg>Сверить сейчас</button>
+<div id="peer"></div>
+<button class="link wide" data-act="disconnect">Отключить обмен</button>
 </div>
+<button class="link wide" data-act="join">Открыть по ключу</button>
+<details class="teach"><summary>Как связать два устройства</summary>
+<ol><li>На первом устройстве сохраните семейный ключ отдельно. Сверьте код журнала.</li>
+<li>Укажите личный токен для закрытого репозитория и создайте общую копию один раз.</li>
+<li>На втором выберите «Открыть по ключу», сверьте код, подключите тот же репозиторий со своим токеном.</li></ol>
+<p>Сверка идёт при покупке, возврате сети и каждые 30 секунд в активном окне. «Сверено» подтверждает состояние на GitHub. На другом устройстве проверьте его отдельно.</p>
+<p>События включают отмены. Предел теста — 100 на общий журнал. Здесь проверяем одну условную сумму на день, без смены календарной даты.</p></details></div>
 <div class="card">
-<h2>Восстановление</h2><p>До закрытия окна сохраните ключ отдельно от архива. После обновления страницы понадобится ключ.</p>
+<h2>Восстановление</h2><p>Сохраните ключ до закрытия. Для восстановления без GitHub нужны ключ и отдельный файл.</p>
 <button class="listbtn" data-act="key"><svg class="ic"><use href="#i-key"/></svg>Показать семейный ключ<svg class="ic"><use href="#i-arrow"/></svg></button>
 <button class="listbtn" data-act="save"><svg class="ic"><use href="#i-save"/></svg>Скачать архив<svg class="ic"><use href="#i-arrow"/></svg></button>
 <button class="listbtn" data-act="restore"><svg class="ic"><use href="#i-restore"/></svg>Открыть из архива<svg class="ic"><use href="#i-arrow"/></svg></button>
@@ -91,8 +104,8 @@
 </aside></div></div>
 <section id="locked" class="card narrow" hidden><span class="cap">ЖУРНАЛ ЗАКРЫТ</span><h1>Вернуться к проверке</h1><p id="lockedText"></p><button class="primary wide" data-act="join">Открыть по ключу</button><button class="outline wide" data-act="restore">Открыть из архива</button><button class="link wide" data-act="new">Новый пустой журнал</button></section>
 <div id="notice" role="status" aria-live="polite" hidden></div>
-<footer><span>Полигон 0.2 · Только для тестов</span><span id="deviceStatus"></span></footer>
+<footer><span>Полигон 0.3 · Только вымышленные данные</span><span id="deviceStatus"></span></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dt"><div class="line"><h2 id="dt"></h2><button id="exit" class="square" aria-label="Закрыть"><svg class="ic"><use href="#i-x"/></svg></button></div><div id="body"></div><p hidden id="error" role="alert"></p></dialog>
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js" integrity="sha256-xK/XyN5NGFgQAB7K3z67eXDe/ZMRvjIMh0dIzGdcDSk="></script>
 </body></html>

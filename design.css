@@ -70,3 +70,23 @@ body:has(dialog[open]){overflow:hidden}
 #body .line.fund span{min-width:0}
 #body .line.fund{flex-wrap:wrap}
 dialog .line h2{overflow-wrap:anywhere}
+
+#family{order:-1;scroll-margin:14px}
+.handling h2{font-size:18px}
+.handling .line{flex-wrap:wrap}
+#mode{white-space:nowrap}
+#syncText{min-height:42px;font-size:13px;overflow-wrap:anywhere}
+#peer{margin:10px 0 0;text-align:center;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.statusLine{display:flex;align-items:center;gap:8px;padding:0 0 12px;margin:0 0 14px;border-bottom:1px solid var(--line);color:#805111;font-size:12px;font-weight:700}
+.statusLine:before{content:'';background:#d99e44;flex:none;width:8px;height:8px;border-radius:50%}
+.teach{border-top:1px solid var(--line);margin-top:10px;padding-top:9px;color:var(--muted);font-size:13px}
+.teach p,.teach ol{font-size:13px}.teach ol{padding-left:20px}.teach li+li{margin-top:7px}
+.handling button.link{margin-top:1px;font-size:13px}.handling .identity{margin:10px 0}
+#body #repo[readonly]{background:#f1f5f2;color:#36574f;font-size:14px}
+#body .option input{margin:0 7px 0 0}
+#body .option{line-height:1.48}
+#prelim[hidden],#connected[hidden],#connect[hidden]{display:none!important}
+.inside strong{font-size:clamp(27px,4vw,50px);overflow-wrap:anywhere}
+@media(max-width:720px){.columns{gap:13px}.left,aside{display:contents}.hero,.primaryActions,#undoBox{order:-2}#family{order:-1}.data,.records{order:0}.inside strong{font-size:clamp(26px,8.8vw,38px)}.handling .line{gap:5px}.handling h2{font-size:17px}.handling .identity{font-size:12px}#syncText{min-height:0}.log{flex-wrap:wrap}}
+@media(max-width:365px){.handling h2{font-size:15px}.handling .pill{font-size:11px}.handling .identity b{font-size:13px}.inside strong{letter-spacing:-1px}}
+.log .matchNote{font-weight:700;color:#86510e}

@@ -1,4 +1,5 @@
 import {identify,purchase,merge,readRows,balance,pack,unpack,openStore,get,checkBook,persist,selfTest,LIMIT,categories,expense,cancelExpense,summary} from './ledger.js';
+import {checkTarget,gitHub,exchange,checkExchange,loadPin,savePin} from './github.js';
 
 
 const $=id=>document.getElementById(id);
@@ -19,6 +20,7 @@ function fault(e){
   else toast(message(e),true);
 }
 function closeBox(){
+  for(const box of $('body').querySelectorAll('input[type=password],textarea'))box.value='';
   if(dialog.open)dialog.close();
   $('body').onkeydown=null;$('body').replaceChildren();show('error',false);
 }
@@ -39,12 +41,167 @@ async function work(fn){
   $('exit').disabled=true;if($('submit'))$('submit').disabled=true;
   try{await fn();}catch(e){fault(e);}finally{busy=false;$('exit').disabled=false;if($('submit'))$('submit').disabled=false;}
 }
+let cloud=null;
+let writing=false;
+async function writeLocal(action){
+  if(writing)return;
+  writing=true;paintNetwork();
+  try {return await action();}
+  finally {writing=false;paintNetwork();}
+}
+let lastPin=null;
+function queue(c=cloud){
+  return records.filter(r=>!c?.confirmed.has(r.id)).length;
+}
 function paintNetwork(){
-  if(session){
-    $('deviceStatus').textContent=
+  const c=cloud,offline=navigator.onLine===false;
+  show('connect',!c);show('connected',!!c);
+  const pending=queue(c);
+  const settled=c&&c.when&&!writing&&!pending&&!offline&&!c.error&&!c.missing;
+  const mode=!c?'Локально':offline?'Без сети':writing?'Сохранение…':c.busy?'Обмен…':c.error?'Проверить':
+    c.missing?'Первый вход':settled?'Сверено':'Ожидание';
+  $('mode').textContent=mode;
+  $('mode').className='pill'+(c&&!settled?' warn':'');
+  show('prelim',!settled);
+  $('prelim').textContent=!c?(lastPin?'Обмен отключён · остаток предварительный':'Без обмена · данные этого браузера'):
+    offline?'Нет сети · остаток предварительный':c.error?'Обмен приостановлен · остаток предварительный':
+    c.missing?'Нет общей копии · остаток предварительный':'Остаток предварительный · идёт сверка';
+  const parts=[];
+  if(c){
+    if(c.error)parts.push(c.error);
+    else if(c.missing)parts.push('Общая копия с этим кодом не найдена. Создайте её только на первом устройстве. На втором проверьте ключ и код.');
+    else if(offline)parts.push('Записи на устройстве. При возврате сети повторим обмен.');
+    else if(settled)parts.push('Сверено с GitHub в '+clock(c.when)+'.');
+    else parts.push('Проверяем зашифрованный журнал.');
+    if(c.when&&!settled)parts.push('Последний обмен в '+clock(c.when)+'.');
+    parts.push('В очереди: '+pending+'.');
+  }else if(lastPin){
+    parts.push('Подключите GitHub заново. Последняя сверка '+new Date(lastPin.when).toLocaleString('ru-RU')+'.');
+    parts.push('После неё на устройстве добавлено событий — '+records.filter(r=>!lastPin.ids.includes(r.id)).length+'.');
+  }else parts.push('Сначала сохраните общий ключ. На втором устройстве откройте журнал по этому ключу и сверьте код.');
+  $('syncText').textContent=parts.join(' ');
+  $('syncText').classList.toggle('alert',!!c?.error);
+  show('createRemote',!!c?.missing&&!c.error&&!offline&&!c.busy);
+  $('createRemote').disabled=!!c?.busy;
+  $('syncNow').disabled=!!c?.busy||offline;
+  $('peer').textContent=c?c.repo+' · '+(c.sent?'запись подтверждена':c.when?'подтверждено чтение':'нет подтверждения'):'';
+  if(session)$('deviceStatus').textContent=location.protocol==='file:'?'Локальная копия':
       navigator.serviceWorker?.controller?'Доступно без сети':'Локальное шифрование';
+}
+function disconnect(){
+  const c=cloud;cloud=null;
+  if(c){clearTimeout(c.timer);c.controller.abort();c.api=null;}
+  paintNetwork();
+}
+function schedule(c,ms){
+  clearTimeout(c.timer);
+  if(c===cloud&&navigator.onLine!==false)c.timer=setTimeout(()=>kick(),ms);
+}
+function kick(manual=false,create=false){
+  const c=cloud;
+  if(!c||!session||navigator.onLine===false){paintNetwork();return;}
+  if(c.busy){c.again=true;return;}
+  if(c.paused&&!manual)return;
+  if(c.missing&&!manual)return;
+  if(!manual&&document.hidden)return;
+  const remaining=c.notBefore-Date.now();
+  if(remaining>0){schedule(c,remaining+20);return;}
+  void sync(c,session,create);
+}
+const stream = (()=>{try{return new BroadcastChannel('family-refresh:'+mount);}catch{return null;}})();
+if(stream)stream.onmessage=()=>{if(session&&!document.hidden)draw().catch(fault);};
+function changed(){
+  stream?.postMessage('refresh');
+  const c=cloud;
+  paintNetwork();
+  if(c&&!c.paused&&!c.missing){
+    if(c.busy)c.again=true;
+    else schedule(c,240);
   }
 }
+async function sync(c,owner,create){
+  if(!c||c!==cloud||c.busy||owner!==session)return;
+  if(create)c.missing=false;
+  c.busy=true;c.paused=false;c.again=false;c.error='';clearTimeout(c.timer);
+  const signal=c.controller.signal;
+  const current=()=>c===cloud&&session===owner&&!signal.aborted;
+  let later=30000;
+  paintNetwork();
+  try{
+    const [book,pin]=await Promise.all([checkBook(db,owner),loadPin(db,owner)]);
+    if(!current())return;
+    if(!book)throw Error('Журнал отсутствует в браузере. Восстановите архив.');
+    if(pin&&pin.repo!==c.repo)throw Error('Этот журнал связан с другим репозиторием. Проверьте адрес.');
+    const result=await exchange({session:owner,local:book.items,pin,transport:c.api,signal,create});
+    if(!current())return;
+    c.missing=!!result.missing;
+    if(c.missing)return;
+    // Операции, созданные во время запроса, сохраняются в той же транзакции.
+    const value=await persist(db,owner,result.remote,false);
+    if(!current())return;
+    const point={repo:c.repo,id:result.id,when:Date.now(),ids:result.remote.map(x=>x.id)};
+    await savePin(db,owner,point,signal);
+    if(!current())return;
+    lastPin=point;c.confirmed=new Set(point.ids);c.when=point.when;
+    c.sent=c.sent||result.sent;c.failures=0;c.notBefore=0;
+    if(value.length>point.ids.length)c.again=true;
+    if(result.remote.some(r=>!book.items.some(item=>item.id===r.id)))stream?.postMessage('refresh');
+    await draw();
+    if(current()&&queue(c))c.again=true;
+  }catch(e){
+    if(!current())return;
+    c.error=message(e);c.again=false;
+    if(e.retry>0){
+      later=Math.max(e.retry,Math.min(120000,5000*2**Math.min(c.failures++,5)));
+      c.notBefore=Date.now()+(later>=60000?later:0);
+    }else c.paused=true;
+  }finally{
+    c.busy=false;
+    if(current()){
+      paintNetwork();
+      if(!c.paused&&!c.missing)schedule(c,c.again?1150:later);
+    }
+  }
+}
+function connectUI(){
+  const hosted=location.protocol==='https:'&&!['localhost','127.0.0.1'].includes(location.hostname);
+  const onPages=location.hostname.endsWith('.github.io');
+  const org=onPages?location.hostname.split('.')[0]:'';
+  const suggested=org&&mount==='/baza-economy/'?org+'/baza-economy-data':'';
+  panel('Подключить GitHub',
+    '<p>Общий журнал требует одного семейного ключа и двух личных разрешений. Ключ остаётся на устройстве.</p>'+
+    '<p class="alert">'+(hosted?'Код сайта может прочитать введённый токен. Для проверки предпочтительна локальная копия из архива. ':'')+
+    'Только вымышленный журнал и временный токен на один закрытый тестовый репозиторий. Отзовите доступ после проверки.</p>'+
+    '<label>Закрытый репозиторий<input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="организация/репозиторий" maxlength="140"></label>'+
+    '<label>Личный токен GitHub<input id="token" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" maxlength="260" placeholder="Fine-grained token"></label>'+
+    '<p class="small">Приложение отправляет токен только в API GitHub. После блокировки или перезагрузки введите его снова.</p>'+
+    '<label class="option"><input type="checkbox" id="agree"> Ключ сохранён отдельно. Разрешаю обмен зашифрованными учебными записями этого журнала.</label>'+
+    submitButton('Проверить и подключить'));
+  $('repo').value=lastPin?.repo||suggested;
+  if(suggested)$('repo').readOnly=true;
+  submit(async()=>{
+    if(!$('agree').checked)throw Error('Сохраните ключ и подтвердите обмен.');
+    const repo=$('repo').value.trim().toLowerCase(),token=$('token').value.trim();
+    checkTarget(repo,token);
+    if(suggested&&repo!==suggested)throw Error('Проверьте адрес хранилища.');
+    if(lastPin&&lastPin.repo!==repo)throw Error('Этот журнал уже связан с другим репозиторием.');
+    const controller=new AbortController();
+    const api=gitHub(repo,token,session.tag,controller.signal);
+    $('token').value='';closeBox();
+    cloud={repo,controller,api,when:0,error:'',confirmed:new Set(lastPin?.ids||[]),failures:0,notBefore:0};
+    paintNetwork();kick(true);$('family').scrollIntoView({block:'nearest'});
+  });
+}
+window.addEventListener('online',()=>kick());
+window.addEventListener('offline',paintNetwork);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!session)return;
+  draw().then(()=>kick()).catch(fault);
+});
+window.addEventListener('pagehide',()=>{
+  if(!session)return;
+  closeBox();hideBook();
+});
 let view,undoId=null,actor=0;
 const pref='family-pages-v2-prefs:'+mount;
 const quick=[false,false];
@@ -95,7 +252,7 @@ function details(r){
     $('detailParts').append(ln);
   }
   $('detailMemo').textContent=r.note;
-  submit(async()=>{await reverse(r.id);closeBox();});
+  submit(async()=>{await writeLocal(()=>reverse(r.id));closeBox();});
 }
 let drawToken=0;
 async function draw(){
@@ -118,9 +275,21 @@ async function draw(){
   show('childAlert',view.childLeft<0);
   $('childAlert').textContent=view.childLeft<0?'После объединения покупок детского резерва не хватает на '+cash(-view.childLeft)+'. Проверьте обе записи. Из дневных денег ничего дополнительно не списано.':'';
   const entries=view.entries.filter(x=>!x.cancelled);
+  // Две покупки могут быть одинаковыми намеренно. Никогда не объединяем по сумме.
+  const similar=new Set();
+  const signature=e=>e.parts.map(p=>p.cat+'/'+p.cents).sort().join('|');
+  for(let i=0;i<entries.length;i++){
+    for(let j=i+1;j<entries.length&&entries[i].at-entries[j].at<=300000;j++){
+      if(entries[i].cents===entries[j].cents && signature(entries[i])===signature(entries[j])){
+        similar.add(entries[i].id);similar.add(entries[j].id);
+      }
+    }
+  }
+  show('similar',similar.size>0);
   $('count').textContent=entries.length+' / '+LIMIT;
   $('eventCount').textContent='Событий с учётом отмен — '+records.length+' из '+LIMIT+'.';
-  show('eventCount',entries.length!==records.length||records.length>=95);
+  show('eventCount',entries.length!==records.length||records.length>=90);
+  if(records.length>=90)$('eventCount').textContent+=' Сохраните архив. При достижении 100 событий потребуется новый опыт.';
   $('rows').replaceChildren();
   if(!entries.length)$('rows').append(element('div','Покупок пока нет. Попробуйте внести трату или откройте пример чека.','empty'));
   for(const r of entries){
@@ -128,6 +297,7 @@ async function draw(){
     const badge=element('span',String(r.who+1),'badge'+(r.who?' member2':''));
     const info=element('span','','info');
     info.append(element('b',describe(r)),element('small',r.person+' · '+new Date(r.at).toLocaleDateString('ru-RU')+' · '+clock(r.at)));
+    if(similar.has(r.id))info.append(element('small','Похожий чек','matchNote'));
     if(r.note)info.append(element('span',r.note,'memo'));
     item.append(badge,info,element('strong','−'+cash(r.cents)));
     item.onclick=()=>work(()=>details(r));$('rows').append(item);
@@ -136,6 +306,7 @@ async function draw(){
   show('undoBox',!!undoEntry&&records.length<LIMIT);
   $('undoText').textContent=undoEntry?'Учтено '+cash(undoEntry.cents):'';
   breakdown();
+  if(dialog.open&&$('sum'))$('sum').refreshImpact?.();
   show('locked',false);show('loading',false);show('shell');show('barActions');paintNetwork();
 }
 async function reverse(id){
@@ -143,29 +314,30 @@ async function reverse(id){
   const cancellation=await cancelExpense(session,actor,id);
   await persist(db,session,[cancellation],false);
   lastSaved='';if(undoId===id)undoId=null;await draw();
-  toast('Покупка отменена. Остатки пересчитаны.');
+  changed();toast('Покупка отменена. Остатки пересчитаны.');
 }
-$('undo').onclick=()=>work(()=>reverse(undoId));
+$('undo').onclick=()=>work(()=>writeLocal(()=>reverse(undoId)));
 async function activate(next,added=[]){
+  const previous=await loadPin(db,next);
   await persist(db,next,added);
+  disconnect();lastPin=previous;
   session=next;lastSaved='';undoId=null;
   try{localStorage.setItem(pointer,next.tag);}catch{}
   await draw();
 }
 function hideBook(){
+  lastPin=null;disconnect();
   
   let label=session?.tag;
   try{label=label||localStorage.getItem(pointer);}catch{}
   session=null;records=[];lastSaved='';view=null;undoId=null;
+  $('syncText').textContent='';$('peer').textContent='';
   for(const id of ['childLeft','childAlert','breakdown','total','sources','eventCount','undoText'])$(id).replaceChildren();show('undoBox',false);
   show('notice',false);$('rows').replaceChildren();$('remaining').textContent='';$('detail').textContent='';$('tag').textContent='';
   $('amount').value=0;$('count').textContent='';$('caption').textContent='';
   $('lockedText').textContent='Для журнала '+(label||'')+' нужен сохранённый семейный ключ. Новый опыт не удалит прошлые записи.';
   show('shell',false);show('barActions',false);show('loading',false);show('locked');$('deviceStatus').textContent='Журнал закрыт';
 }
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&session) draw().catch(fault);
-});
 async function buy(who){
   if(records.length>=LIMIT)throw Error('В журнале уже 100 записей. Скачайте архив и начните новый опыт.');
   const current=session;
@@ -173,26 +345,26 @@ async function buy(who){
   lastSaved='';
   await persist(db,current,[record],false);
   undoId=record.id;await draw();lastSaved='';
-  toast('Учебная покупка сохранена в этом браузере.');
+  changed();toast(cloud?'Учтено на устройстве. Проверьте статус обмена.':'Учебная покупка сохранена в этом браузере.');
   
 }
 const secretField='<label>Семейный ключ<input id="secret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="43 символа" maxlength="80"></label>';
 function openKeyView(){
-  panel('Семейный ключ','<p>Этот ключ открывает тестовый журнал и его архив. Сохраните его отдельно. Не отправляйте ключ в чат и не помещайте его в GitHub.</p><label>Ключ журнала <span id="keyTag"></span><textarea readonly id="keyText" rows="3" spellcheck="false"></textarea></label>'+submitButton('Скопировать ключ')+'<p>На другом устройстве выберите «Открыть из архива». Сам ключ не переносит записи.</p>');
+  panel('Семейный ключ','<p>Этот ключ открывает тестовый журнал и его архив. Сохраните его отдельно. Не отправляйте ключ в чат и не помещайте его в GitHub.</p><label>Ключ журнала <span id="keyTag"></span><textarea readonly id="keyText" rows="3" spellcheck="false"></textarea></label>'+submitButton('Скопировать ключ')+'<p>На втором устройстве нажмите «Открыть по ключу», сверьте код и подключите GitHub со своим токеном. Сам ключ не скачивает записи.</p>');
   $('keyTag').textContent=session.tag;$('keyText').value=session.text;
   submit(async()=>{
     try{await navigator.clipboard.writeText(session.text);$('submit').textContent='Скопировано';}
     catch{$('keyText').select();$('submit').textContent='Скопируйте выделенное вручную';}
   });
 }
-function warnSwitch(){return session?'<p class="alert">Вы меняете журнал. Сначала сохраните ключ текущего журнала.</p>':'';}
+function warnSwitch(){return session?'<p class="alert">Вы меняете журнал. Сохраните ключ текущего журнала. Подключение к GitHub прервётся.</p>':'';}
 function openJoin(){
-  panel('Открыть по ключу',warnSwitch()+'<p>Введите сохранённый ключ. Если на этом устройстве нет записей, потребуется архив.</p>'+secretField+submitButton('Открыть журнал'));
+  panel('Открыть по ключу',warnSwitch()+'<p>Введите сохранённый ключ. Для переноса записей подключите GitHub после открытия или используйте архив.</p>'+secretField+submitButton('Открыть журнал'));
   submit(async()=>{
     const next=await identify($('secret').value);
     const saved=await checkBook(db,next);
     if(!saved){
-      panel('Проверить код журнала','<p>На этом устройстве такого журнала нет. Сверьте код с первым устройством.</p><p id="newTag" class="ok"></p><p>Если код не совпал, закройте окно и проверьте ключ. Можно открыть пустую копию или перенести записи через «Открыть из архива».</p>'+submitButton('Открыть пустую копию'));
+      panel('Проверить код журнала','<p>Сравните этот код с кодом первого экрана. После открытия подключите GitHub, чтобы получить записи.</p><p id="newTag" class="ok"></p><p>Если коды отличаются, проверьте ключ. Создавать вторую общую копию не нужно.</p>'+submitButton('Код совпадает · открыть'));
       $('newTag').textContent=next.tag;
       submit(async()=>{await activate(next);closeBox();});
     }else{await activate(next);closeBox();toast('Журнал открыт по ключу.');}
@@ -303,7 +475,7 @@ function openExpense(sample=false){
     selected.push({cat:'',source:'daily',raw:''});active=selected.length-1;paint();$('splitSum').focus();
   };
   $('removePart').onclick=()=>{if(active===0)return;selected.splice(active,1);active=0;paint();};
-  $('sum').oninput=preview;
+  $('sum').oninput=preview;$('sum').refreshImpact=preview;
   $('splitSum').oninput=()=>{if(active>0)selected[active].raw=$('splitSum').value;preview();};
   for(const b of [$('res'),$('day')])b.onchange=()=>{selected[active].source=b.value;preview();};
   async function commit(){
@@ -311,10 +483,10 @@ function openExpense(sample=false){
     if(problem)throw Error(problem);
     const record=await expense(session,who,parts,$('note').value.trim());
     await persist(db,session,[record],false);undoId=record.id;lastSaved='';
-    await draw();closeBox();
+    await draw();closeBox();changed();
     if(risk)toast('Учтено. На сегодня есть превышение.',true);
   }
-  submit(commit);
+  submit(()=>writeLocal(commit));
   $('body').onkeydown=e=>{
     if(e.key==='Enter'&&e.target.tagName==='INPUT'){
       e.preventDefault();$('submit').focus();
@@ -325,7 +497,7 @@ function openExpense(sample=false){
     if(part.cat!==cat){part.cat=cat;part.source=isChild(cat)?'child':'daily';}
     paint();
     const info=calc();
-    if(!sample&&quick[who]&&selected.length===1&&!isChild(cat)&&!info.problem&&!info.risk)void work(commit);
+    if(!sample&&quick[who]&&selected.length===1&&!isChild(cat)&&!info.problem&&!info.risk)void work(()=>writeLocal(commit));
   });
   if(sample)$('sum').oninput=()=>{$('custom').open=true;preview();};
   paint();if(!sample)$('sum').focus();
@@ -344,21 +516,25 @@ async function extraTests(report){
   report('Отмена восстановила и дневной остаток, и резерв.');
 }
 async function tests(){
-  panel('Локальная проверка','<p>Два тестовых клиента внутри этого браузера. Все проверки выполняются на этом устройстве.</p><div id="results"></div><p class="ok" id="outcome">Идёт проверка…</p>');
+  panel('Локальная проверка','<p>Два тестовых клиента внутри этого браузера. Сеть и настоящие токены не используются. Доступ к GitHub проверьте отдельно.</p><div id="results"></div><p class="ok" id="outcome">Идёт проверка…</p>');
   let n=0;
   try{
     const report=msg=>{
       const li=document.createElement('div');li.className='test';
       li.innerHTML='<svg class="ic"><use href="#i-check"/></svg>';li.append(document.createTextNode(msg));$('results').append(li);n++;
     };
-    await selfTest(report);await extraTests(report);
-    $('outcome').textContent='Пройдено '+n+' из 9 проверок';
-  }catch(e){$('outcome').textContent='Пройдено '+n+' из 9. Проверка остановлена.';throw e;}
+    await selfTest(report);await extraTests(report);await checkExchange(report);
+    $('outcome').textContent='Пройдено '+n+' из 12 проверок';
+  }catch(e){$('outcome').textContent='Пройдено '+n+' из 12. Проверка остановлена.';throw e;}
 }
 const actions={
-  expense:()=>openExpense(),sample:()=>openExpense(true),test:tests,buy0:()=>buy(0),buy1:()=>buy(1),join:openJoin,restore:openRestore,save,key:openKeyView,
+  connect:connectUI,
+  sync:()=>kick(true),
+  create:()=>{if(cloud?.missing)kick(true,true);},
+  disconnect:()=>{disconnect();toast('Обмен отключён. Журнал сохранён. Отозвать сам токен можно в GitHub.');},
+  expense:()=>openExpense(),sample:()=>openExpense(true),test:tests,buy0:()=>writeLocal(()=>buy(0)),buy1:()=>writeLocal(()=>buy(1)),join:openJoin,restore:openRestore,save,key:openKeyView,
   lock:()=>{
-    panel('Заблокировать журнал?','<p>Для повторного входа нужен семейный ключ. Убедитесь, что он сохранён отдельно.</p>'+submitButton('Заблокировать'));
+    panel('Заблокировать журнал?','<p>Для повторного входа нужен семейный ключ. Сохраните его отдельно. Обмен остановится, токен придётся ввести снова.</p>'+submitButton('Заблокировать'));
     submit(async()=>{closeBox();hideBook();});
   },
   new:()=>{
@@ -368,6 +544,7 @@ const actions={
 };
 document.querySelectorAll('[data-act]').forEach(btn=>btn.onclick=()=>work(actions[btn.dataset.act]));
 async function start(){
+  if(window!==window.top)throw Error('Откройте приложение в отдельной вкладке.');
   if(!globalThis.crypto?.subtle||!globalThis.crypto?.randomUUID||!globalThis.indexedDB)
     throw Error('В этом режиме недоступно шифрование или хранение. Откройте полигон в современном браузере через локальный сервер или HTTPS.');
   db=await openStore('family-pages-v2:'+mount);
@@ -377,7 +554,7 @@ async function start(){
   else await activate(await identify());
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
     navigator.serviceWorker.addEventListener('controllerchange',paintNetwork);
-    navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{$('deviceStatus').textContent='Офлайн-запуск недоступен';});
+    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{$('deviceStatus').textContent='Офлайн-запуск недоступен';});
   }
 }
 start().catch(e=>{$('loading').textContent=message(e)+' Откройте сайт в обычном окне браузера по HTTPS.';});
