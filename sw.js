@@ -1,12 +1,12 @@
 // Кэшируем только файлы этой версии приложения. Для API GitHub кэш не используется.
 const prefix='family-pages-v2:'+self.registration.scope+':';
-const version=prefix+'10-893b8a4fedb9fe444eb9';
+const version=prefix+'11-c49ac608b6acdf6e717b';
 const integrity={
   "icon-192.png": "sha256-2oOV5vewjMFZn5IjVc2Od9z3pwFzYykfXAr9mYo8ktI=",
   "icon-512.png": "sha256-VHcKy0XrNBMJ2Rqob901ru8ZNSvOqWaNPN1n99+H2X0=",
-  "index.html": "sha256-/6rc0jrNWYFBsllesv4tHz7EynntqQ018ZN93KA5/nY=",
+  "index.html": "sha256-F7at+EghdE6Gf3WfuD7EI5w0PeygUhAPzEbj0gcilbg=",
   "manifest.webmanifest": "sha256-5wHX9GHxUq+UwYH6ppshBtLjaZt7/oLWBhoElpTJ3kE=",
-  "./": "sha256-/6rc0jrNWYFBsllesv4tHz7EynntqQ018ZN93KA5/nY="
+  "./": "sha256-F7at+EghdE6Gf3WfuD7EI5w0PeygUhAPzEbj0gcilbg="
 };
 const items=new Map(Object.entries(integrity).map(([n,d])=>[new URL(n,self.registration.scope).href,d]));
 self.addEventListener('install',ev=>ev.waitUntil((async()=>{
